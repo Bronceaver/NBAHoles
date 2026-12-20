@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NBA Holes</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f6f4ef;--card:#fff;--ink:#1b1b1f;--mut:#6b6b73;--line:#e3e0d8;--acc:#e8590c;--up:#2b8a3e;--dn:#c92a2a}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121214;--card:#1c1c20;--ink:#f1f0ec;--mut:#9a9aa3;--line:#2c2c32;--acc:#ff8a3d;--up:#51cf66;--dn:#ff6b6b}}
+:root[data-theme="dark"]{--bg:#121214;--card:#1c1c20;--ink:#f1f0ec;--mut:#9a9aa3;--line:#2c2c32;--acc:#ff8a3d;--up:#51cf66;--dn:#ff6b6b}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{padding:28px 16px 12px;max-width:820px;margin:0 auto}
+h1{margin:0;font-size:28px;letter-spacing:-.5px}h1 span{color:var(--acc)}
+.sub{color:var(--mut);font-size:14px;margin-top:2px}
+nav{display:flex;gap:6px;overflow-x:auto;max-width:820px;margin:0 auto;padding:8px 16px;position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);z-index:5}
+nav a{white-space:nowrap;padding:8px 14px;border-radius:99px;border:1px solid var(--line);color:var(--ink);text-decoration:none;font-size:14px;background:var(--card)}
+nav a.on{background:var(--acc);border-color:var(--acc);color:#fff}
+main{max-width:820px;margin:0 auto;padding:8px 16px 48px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:12px 0}
+.card h3{margin:0 0 6px}
+.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;background:var(--line);color:var(--mut)}
+.row{display:flex;gap:12px;align-items:flex-start}
+.rank{font-size:26px;font-weight:800;width:36px;color:var(--acc);flex:none}
+.grow{flex:1}.mut{color:var(--mut);font-size:14px}
+.up{color:var(--up)}.dn{color:var(--dn)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--mut);font-weight:600}
+.mu{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+.mu:last-child{border:0}.mu b{color:var(--acc);white-space:nowrap}
+details summary{cursor:pointer}
+.note{font-size:13px;color:var(--mut);border-left:3px solid var(--acc);padding-left:10px;margin-top:20px}
+</style>
+</head>
+<body>
+<header>
+<h1>🏀 NBA <span>Holes</span></h1>
+<div class="sub" id="sub"></div>
+</header>
+<nav id="nav"></nav>
+<main id="view"></main>
+<script>
+let D;
+const A={"Help?":"Help!?","Assassins":"Silent Assassins"};
+function histHtml(){const c={};D.hist.forEach(h=>[1,2,3].forEach(i=>{const n=A[h[i]]||h[i];(c[n]=c[n]||[0,0,0])[i-1]++}));
+const rows=Object.entries(c).sort((a,b)=>b[1][0]-a[1][0]||b[1][1]-a[1][1]||b[1][2]-a[1][2]).map(e=>`<tr><td>${esc(e[0])}</td><td>${e[1][0]}</td><td>${e[1][1]}</td><td>${e[1][2]}</td></tr>`).join("");
+return`<div class="card"><h3>All-time podiums</h3><div class="scroll"><table><tr><th>Team</th><th>🏆</th><th>🥈</th><th>🥉</th></tr>${rows}</table></div><p class="mut" style="margin:8px 0 0">Renamed teams are grouped (Help? = Help!?, Assassins = Silent Assassins). Other past names appear as listed.</p></div>
+<div class="card"><h3>Season by season</h3><div class="scroll"><table><tr><th>Season</th><th>🏆 Champ</th><th>🥈 2nd</th><th>🥉 3rd</th></tr>${D.hist.map(h=>`<tr>${h.map(x=>`<td>${esc(x)}</td>`).join("")}</tr>`).join("")}</table></div></div>`}
+function fl(p){const[a,b]=p.split("|");return b?`${esc(a)} <span class="${b=="O"?"dn":"mut"}">(${b})</span>`:esc(a)}
+function rosHtml(){return`<p class="mut">Lineups as of ${D.updated}. O = out, Q = questionable, D = doubtful, P = probable.</p>`+[...D.teams].sort((a,b)=>a.s-b.s).map(t=>{const r=D.ros[t.n],o=r.s.filter(p=>p.endsWith("|O")).length;return`<details class="card"><summary><b>${esc(t.n)}</b> <span class="mut">${t.r}</span>${o?` <span class="dn">· ${o} out in starting slots</span>`:""}</summary><p class="mut" style="margin:10px 0 2px">Starters</p>${r.s.map(fl).join(", ")}<p class="mut" style="margin:10px 0 2px">Bench</p>${r.b.map(fl).join(", ")||"–"}${r.i.length?`<p class="mut" style="margin:10px 0 2px">IL</p>${r.i.map(fl).join(", ")}`:""}</details>`}).join("")}
+
+const tabs=[["home","Home"],["rankings","Power Rankings"],["roast","Weekly Roast"],["trades","Trade Ideas"],["rosters","Rosters"],["history","Standings & History"]];
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+function arrow(i,s){const d=s-(i+1);return d>0?`<span class="up" title="Higher than in the standings">▲${d}</span>`:d<0?`<span class="dn" title="Lower than in the standings">▼${-d}</span>`:`<span class="mut">–</span>`}
+const mus=()=>D.matchups.map(m=>`<div class="mu"><span>${esc(m[0])}</span><b>${m[1]} – ${m[2]}</b><span style="text-align:right">${esc(m[3])}</span></div>`).join("");
+const V={
+home(){const t=D.teams[0];return`<div class="card"><span class="tag">Week ${D.week} · ${D.updated}</span><h3>${esc(D.roast.headline)}</h3><p class="mut">${esc(D.roast.items[0][1])}</p><a href="#roast">Read the full roast →</a></div>
+<div class="card"><span class="tag">Week ${D.week} matchups · in progress</span><div style="margin-top:8px">${mus()}</div></div>
+<div class="card"><span class="tag">#1 Power Ranking</span><h3>${esc(t.n)}</h3><p class="mut">${esc(t.t)}</p><a href="#rankings">See all rankings →</a></div>
+<div class="card"><span class="tag">Trade idea</span><h3>${esc(D.trades[0].a)} ⇄ ${esc(D.trades[0].b)}</h3><p class="mut">${esc(D.trades[0].why)}</p><a href="#trades">More trade ideas →</a></div>
+<div class="card"><span class="tag">Reigning champ</span><h3>${esc(D.hist[0][1])} · ${D.hist[0][0]}</h3><a href="#history">Full league history →</a></div>`},
+rankings(){return`<p class="mut">Arrows compare each team’s power rank to its standings rank. Record, last week and this week’s matchup all count.</p>`+D.teams.map((t,i)=>`<div class="card row"><div class="rank">${i+1}</div><div class="grow"><b>${esc(t.n)}</b> ${arrow(i,t.s)}<div class="mut">${t.m?esc(t.m)+" · ":""}${t.r} · last week ${t.l}</div><div class="mut" style="margin-top:4px">${esc(t.t)}</div></div></div>`).join("")},
+roast(){return`<div class="card"><span class="tag">Week ${D.week} · ${D.updated}</span><h3>${esc(D.roast.headline)}</h3></div>`+D.roast.items.map(i=>`<div class="card"><b>${i[0]}</b><p class="mut" style="margin:6px 0 0">${esc(i[1])}</p></div>`).join("")},
+trades(){return`<p class="mut">Ideas built from current rosters and standings. Check injury news before sending an offer.</p>`+D.trades.map(t=>`<div class="card"><h3>${esc(t.a)} ⇄ ${esc(t.b)}</h3><p class="mut" style="margin:0">${esc(t.why)}</p></div>`).join("")},
+rosters(){return rosHtml()},
+history(){const st=[...D.teams].sort((a,b)=>a.s-b.s);
+return`<div class="card"><h3>${D.season} standings</h3><div class="scroll"><table><tr><th>#</th><th>Team</th><th>W-L-T</th><th>Pct</th><th>GB</th><th>Last wk</th><th>Moves</th></tr>${st.map(t=>`<tr><td>${t.s}</td><td>${esc(t.n)}</td><td>${t.r}</td><td>${t.p}</td><td>${t.g}</td><td>${t.l}</td><td>${t.v}</td></tr>`).join("")}</table></div></div>
+${histHtml()}`}};
+function route(){const h=(location.hash||"#home").slice(1),k=V[h]?h:"home";
+$("#nav").innerHTML=tabs.map(t=>`<a href="#${t[0]}" class="${t[0]==k?"on":""}">${t[1]}</a>`).join("");
+$("#view").innerHTML=V[k]()+(k=="home"?`<p class="note">Data from Yahoo league 45173 as of ${D.updated}. Refreshed automatically.</p>`:"");
+window.scrollTo(0,0)}
+fetch("data.json",{cache:"no-store"}).then(r=>r.json()).then(d=>{D=d;$("#sub").textContent="12 teams · head-to-head · "+D.season+" season · updated "+D.updated;addEventListener("hashchange",route);route()}).catch(()=>{$("#view").innerHTML='<div class="card">Could not load data.json.</div>'});
+</script>
+</body>
+</html>
